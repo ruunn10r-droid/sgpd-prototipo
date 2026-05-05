@@ -1,0 +1,526 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+<meta charset="UTF-8">
+<title>SGPD</title>
+
+<style>
+*{box-sizing:border-box}
+
+body{
+  margin:0;
+  font-family:Arial,sans-serif;
+  background:#eef7f0;
+  color:#111827;
+}
+
+.topo{
+  background:#166534;
+  color:white;
+  padding:22px 40px;
+  font-size:26px;
+  font-weight:700;
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+}
+
+.box{
+  width:920px;
+  margin:45px auto;
+  background:white;
+  padding:34px;
+  border-radius:16px;
+  box-shadow:0 10px 30px #0002;
+}
+
+.hidden{display:none}
+
+h2{
+  color:#166534;
+  margin:0 0 18px;
+}
+
+label{
+  display:block;
+  margin-top:14px;
+  font-weight:700;
+}
+
+input,textarea,select{
+  width:100%;
+  padding:12px;
+  margin-top:6px;
+  border:1px solid #cbd5e1;
+  border-radius:8px;
+  font-size:15px;
+}
+
+textarea{min-height:90px}
+
+button{
+  padding:12px 18px;
+  border:0;
+  border-radius:8px;
+  background:#166534;
+  color:white;
+  font-weight:700;
+  cursor:pointer;
+  margin-top:10px;
+}
+
+button:hover{background:#14532d}
+
+.secondary{background:#15803d}
+.danger{background:#b91c1c}
+.danger:hover{background:#7f1d1d}
+
+.logout{
+  background:#14532d;
+  margin:0;
+}
+
+.info{
+  background:#ecfdf5;
+  color:#14532d;
+  padding:12px;
+  border-radius:8px;
+  font-weight:700;
+  margin:12px 0 18px;
+}
+
+.row{
+  display:flex;
+  gap:12px;
+  align-items:center;
+  flex-wrap:wrap;
+}
+
+.row > *{flex:1}
+
+.actions{
+  display:flex;
+  gap:12px;
+  margin:18px 0;
+}
+
+.actions button{
+  flex:1;
+}
+
+.card{
+  background:#f8fafc;
+  border:1px solid #dbe3ec;
+  border-radius:12px;
+  padding:20px;
+  margin-top:18px;
+}
+
+.card strong{
+  display:block;
+  font-size:20px;
+  margin-bottom:10px;
+}
+
+.status{
+  display:inline-block;
+  padding:7px 12px;
+  border-radius:18px;
+  font-weight:700;
+  margin:8px 0;
+}
+
+.Aberto{
+  background:#fee2e2;
+  color:#991b1b;
+}
+
+.Em-andamento{
+  background:#fef3c7;
+  color:#92400e;
+}
+
+.Concluído{
+  background:#dcfce7;
+  color:#166534;
+}
+
+.erro{
+  display:none;
+  background:#fee2e2;
+  color:#991b1b;
+  padding:12px;
+  border-radius:8px;
+  margin-top:12px;
+}
+
+.btns{
+  display:flex;
+  gap:10px;
+  flex-wrap:wrap;
+  margin-top:14px;
+}
+
+.btns button{
+  margin-top:0;
+}
+
+.hist{
+  background:#f8fafc;
+  border-left:4px solid #166534;
+  padding:10px;
+  margin-top:8px;
+  border-radius:8px;
+}
+
+.small{
+  color:#475569;
+  margin:4px 0;
+}
+</style>
+</head>
+
+<body>
+
+<div class="topo">
+  <span>SGPD - Sistema de Gestão de Processos Digitais</span>
+  <button id="logoutBtn" class="logout hidden" onclick="logout()">Logout</button>
+</div>
+
+<div id="login" class="box">
+  <h2>Acesso ao Sistema</h2>
+
+  <label>E-mail</label>
+  <input id="email" type="email" placeholder="usuario@empresa.com">
+
+  <label>Senha</label>
+  <input id="senha" type="password" placeholder="Digite sua senha">
+
+  <label>Perfil</label>
+  <select id="perfil">
+    <option value="">Selecione</option>
+    <option value="usuario">Usuário padrão</option>
+    <option value="gestor">Gestor</option>
+    <option value="admin">Administrador</option>
+  </select>
+
+  <div id="erroLogin" class="erro">Preencha e-mail, senha e perfil.</div>
+
+  <button onclick="entrar()">Entrar</button>
+</div>
+
+<div id="dashboard" class="box hidden">
+  <h2>Dashboard</h2>
+  <p>Visão geral dos processos digitais cadastrados.</p>
+
+  <div id="perfilLogado" class="info"></div>
+
+  <div class="row">
+    <input id="busca" placeholder="Buscar por processo ou responsável" oninput="render()">
+    <select id="filtro" onchange="render()">
+      <option value="">Todos os status</option>
+      <option>Aberto</option>
+      <option>Em andamento</option>
+      <option>Concluído</option>
+    </select>
+  </div>
+
+  <button id="novoBtn" onclick="abrirForm()">Novo Processo</button>
+
+  <div id="lista"></div>
+</div>
+
+<div id="form" class="box hidden">
+  <h2 id="tituloForm">Novo Processo</h2>
+
+  <div class="actions">
+    <button class="secondary" onclick="voltar()">Voltar</button>
+    <button class="secondary" onclick="mostrar('dashboard')">Home</button>
+  </div>
+
+  <label>Nome do processo</label>
+  <input id="nome" placeholder="Ex: Solicitação de compra">
+
+  <label>Descrição</label>
+  <textarea id="desc" placeholder="Descreva o objetivo do processo"></textarea>
+
+  <label>Responsável</label>
+  <input id="resp" placeholder="Nome do responsável">
+
+  <label>Status</label>
+  <select id="status">
+    <option value="">Selecione</option>
+    <option>Aberto</option>
+    <option>Em andamento</option>
+    <option>Concluído</option>
+  </select>
+
+  <label>Documento anexado</label>
+  <input id="anexo" placeholder="Ex: documento.pdf">
+
+  <div id="erroForm" class="erro">Preencha nome, descrição, responsável e status.</div>
+
+  <button onclick="salvar()">Salvar Processo</button>
+</div>
+
+<div id="detalhe" class="box hidden">
+  <h2>Detalhes do Processo</h2>
+
+  <div class="actions">
+    <button class="secondary" onclick="voltar()">Voltar</button>
+    <button class="secondary" onclick="mostrar('dashboard')">Home</button>
+  </div>
+
+  <div id="dados" class="card"></div>
+
+  <div id="acoes" class="btns"></div>
+
+  <h2 style="margin-top:28px">Histórico</h2>
+  <div id="historico"></div>
+</div>
+
+<script>
+let historicoTelas=[],perfilAtual="",selecionado=null,editando=null;
+
+let processos=[
+  {
+    id:1,
+    nome:"Solicitação de Compra",
+    desc:"Processo destinado ao controle de solicitações internas de compra.",
+    resp:"João Silva",
+    status:"Em andamento",
+    docs:["nota.pdf"],
+    hist:["Processo criado."]
+  },
+  {
+    id:2,
+    nome:"Aprovação de Documento",
+    desc:"Fluxo para análise e validação de documentos digitais.",
+    resp:"Maria Souza",
+    status:"Aberto",
+    docs:["contrato.pdf"],
+    hist:["Processo criado."]
+  }
+];
+
+function $(id){return document.getElementById(id)}
+
+function esconder(){
+  document.querySelectorAll(".box").forEach(e=>e.classList.add("hidden"));
+}
+
+function classeStatus(status){
+  return status.replace(" ","-");
+}
+
+function mostrar(id){
+  let atual=document.querySelector(".box:not(.hidden)");
+
+  if(atual && atual.id!==id){
+    historicoTelas.push(atual.id);
+  }
+
+  esconder();
+  $(id).classList.remove("hidden");
+
+  $("logoutBtn").classList.toggle("hidden",id==="login");
+
+  if(id==="dashboard") render();
+}
+
+function voltar(){
+  let anterior=historicoTelas.pop() || "dashboard";
+  esconder();
+  $(anterior).classList.remove("hidden");
+
+  if(anterior==="dashboard") render();
+}
+
+function logout(){
+  perfilAtual="";
+  selecionado=null;
+  editando=null;
+  historicoTelas=[];
+  $("email").value="";
+  $("senha").value="";
+  $("perfil").value="";
+  esconder();
+  $("logoutBtn").classList.add("hidden");
+  $("login").classList.remove("hidden");
+}
+
+function entrar(){
+  let email=$("email").value.trim();
+  let senha=$("senha").value.trim();
+  let perfil=$("perfil").value;
+
+  if(!email || !senha || !perfil){
+    $("erroLogin").style.display="block";
+    return;
+  }
+
+  perfilAtual=perfil;
+  $("erroLogin").style.display="none";
+  mostrar("dashboard");
+}
+
+function nomePerfil(){
+  if(perfilAtual==="admin") return "Administrador";
+  if(perfilAtual==="gestor") return "Gestor";
+  return "Usuário padrão";
+}
+
+function aplicarPermissoes(){
+  $("perfilLogado").textContent="Perfil logado: "+nomePerfil();
+  $("novoBtn").style.display=perfilAtual==="usuario" ? "none" : "inline-block";
+}
+
+function abrirForm(){
+  editando=null;
+  $("tituloForm").textContent="Novo Processo";
+  ["nome","desc","resp","status","anexo"].forEach(id=>$(id).value="");
+  $("erroForm").style.display="none";
+  mostrar("form");
+}
+
+function salvar(){
+  let nome=$("nome").value.trim();
+  let desc=$("desc").value.trim();
+  let resp=$("resp").value.trim();
+  let status=$("status").value;
+  let anexo=$("anexo").value.trim();
+
+  if(!nome || !desc || !resp || !status){
+    $("erroForm").style.display="block";
+    return;
+  }
+
+  if(editando){
+    let p=processos.find(x=>x.id===editando);
+    p.nome=nome;
+    p.desc=desc;
+    p.resp=resp;
+    p.status=status;
+
+    if(anexo && !p.docs.includes(anexo)){
+      p.docs.push(anexo);
+      p.hist.push("Documento anexado: "+anexo);
+    }
+
+    p.hist.push("Processo editado.");
+    alert("Processo atualizado com sucesso.");
+  }else{
+    processos.push({
+      id:Date.now(),
+      nome,
+      desc,
+      resp,
+      status,
+      docs:anexo ? [anexo] : [],
+      hist:["Processo criado."]
+    });
+
+    alert("Processo salvo com sucesso.");
+  }
+
+  editando=null;
+  mostrar("dashboard");
+}
+
+function render(){
+  aplicarPermissoes();
+
+  let busca=$("busca").value.toLowerCase();
+  let filtro=$("filtro").value;
+
+  let lista=processos.filter(p=>{
+    let texto=(p.nome+" "+p.resp).toLowerCase();
+    return texto.includes(busca) && (!filtro || p.status===filtro);
+  });
+
+  $("lista").innerHTML="";
+
+  lista.forEach((p,i)=>{
+    $("lista").innerHTML+=`
+      <div class="card">
+        <strong>Processo ${String(i+1).padStart(3,"0")} - ${p.nome}</strong>
+        <p class="small">Responsável: ${p.resp}</p>
+        <span class="status ${classeStatus(p.status)}">${p.status}</span>
+        <div class="btns">
+          <button onclick="detalhar(${p.id})">Ver detalhes</button>
+        </div>
+      </div>
+    `;
+  });
+}
+
+function detalhar(id){
+  selecionado=id;
+  let p=processos.find(x=>x.id===id);
+
+  $("dados").innerHTML=`
+    <strong>${p.nome}</strong>
+    <p><b>Descrição:</b> ${p.desc}</p>
+    <p><b>Responsável:</b> ${p.resp}</p>
+    <p><b>Status:</b> <span class="status ${classeStatus(p.status)}">${p.status}</span></p>
+    <p><b>Documentos:</b> ${p.docs.length ? p.docs.join(", ") : "Nenhum documento anexado"}</p>
+  `;
+
+  let botoes="";
+
+  if(perfilAtual!=="usuario"){
+    botoes+=`<button onclick="editar()">Editar Processo</button>`;
+    botoes+=`<button onclick="aprovar()">Aprovar Processo</button>`;
+    botoes+=`<button onclick="rejeitar()">Rejeitar Processo</button>`;
+  }
+
+  if(perfilAtual==="admin"){
+    botoes+=`<button class="danger" onclick="excluir()">Excluir Processo</button>`;
+  }
+
+  $("acoes").innerHTML=botoes;
+
+  $("historico").innerHTML=p.hist.map(h=>`<div class="hist">${h}</div>`).join("");
+
+  mostrar("detalhe");
+}
+
+function editar(){
+  let p=processos.find(x=>x.id===selecionado);
+
+  editando=p.id;
+  $("tituloForm").textContent="Editar Processo";
+  $("nome").value=p.nome;
+  $("desc").value=p.desc;
+  $("resp").value=p.resp;
+  $("status").value=p.status;
+  $("anexo").value="";
+
+  mostrar("form");
+}
+
+function aprovar(){
+  let p=processos.find(x=>x.id===selecionado);
+  p.status="Concluído";
+  p.hist.push("Processo aprovado.");
+  alert("Processo aprovado com sucesso.");
+  detalhar(p.id);
+}
+
+function rejeitar(){
+  let p=processos.find(x=>x.id===selecionado);
+  p.status="Aberto";
+  p.hist.push("Processo rejeitado para correção.");
+  alert("Processo rejeitado.");
+  detalhar(p.id);
+}
+
+function excluir(){
+  processos=processos.filter(p=>p.id!==selecionado);
+  alert("Processo excluído com sucesso.");
+  mostrar("dashboard");
+}
+</script>
+
+</body>
+</html>
